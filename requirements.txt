@@ -1,0 +1,11 @@
+django
+django-cors-headers
+django-rest-framework
+numpy
+pandas
+scikit-learn
+python-decouple
+psycopg2-binary
+python-dotenv
+pickle5
+psycopg2-binary
