@@ -1,60 +1,64 @@
-import hero_img from "../img/hero-img.svg";
-import Button from "@mui/material/Button";
+import { Link } from "react-router-dom";
+import heroImg from "../img/hero-img.svg";
 import { useGlobalContext } from "./Context";
 
 const Hero = () => {
-  const {
-    setLoginButtonClicked,
-    setRegistrationToggle,
-  } = useGlobalContext();
+  const { setLoginButtonClicked, setRegistrationToggle } = useGlobalContext();
+
+  const openRegistration = () => {
+    setRegistrationToggle(true);
+    setLoginButtonClicked(true);
+  };
 
   return (
-    <div className="w-4/5 hero-container pt-10 lg:pt-0 flex flex-col lg:flex-row items-center justify-between">
-      <div className="hero flex flex-col text-center md:text-left">
-        <div className="hero-text text-4xl lg:text-5xl mb-4 md:mb-6">
-          Your Healthcare, Simplified
+    <section className="mw-hero">
+      <div className="mw-container mw-hero__grid">
+        <div className="mw-hero__copy">
+          <span className="hero-badge">AI-powered healthcare platform</span>
+
+          <h1>Predict symptoms, track vitals, and find care faster.</h1>
+
+          <p className="mw-hero__lead">
+            MediWare brings disease prediction, health records, doctor discovery,
+            and vital tracking into one calm, clinical workspace for everyday care.
+          </p>
+
+          <div className="mw-hero__actions">
+            <button className="mw-btn mw-btn-primary mw-btn-lg" onClick={openRegistration}>
+              Start for Free
+            </button>
+            <Link className="mw-btn mw-btn-secondary mw-btn-lg" to="/doctors">
+              Find Doctors
+            </Link>
+          </div>
+
+          <div className="mw-hero__trust" aria-label="MediWare platform highlights">
+            <span className="hero-stat-chip">150+ disease classes</span>
+            <span className="hero-stat-chip">20+ specialties</span>
+            <span className="hero-stat-chip">Secure health profile</span>
+          </div>
         </div>
 
-        <div className="hero-stanza text-lg lg:text-lg flex text-center md:text-left">
-          Experience optimal health with simplified solutions, just
-          a click away!
-        </div>
-
-        <div className="hero-btn-container flex justify-center md:justify-start gap-4 mt-6">
-          <Button
-            variant="outlined"
-            color="primary"
-            className="hover:scale-105 w-28 h-12 hover:transition-all"
-            onClick={() => {
-              setRegistrationToggle(true);
-              setLoginButtonClicked(true);
-            }}
-          >
-            Join Us!
-          </Button>
-
-          <Button
-            variant="outlined"
-            color="success"
-            className="hover:scale-105 h-12 hover:transition-all"
-            onClick={() => {
-              setLoginButtonClicked(true);
-              setRegistrationToggle(false);
-            }}
-          >
-            Already a member?
-          </Button>
+        <div className="mw-hero__visual">
+          <img
+            src={heroImg}
+            alt="Clinician reviewing digital healthcare data"
+            className="hero-image-float"
+          />
+          <div className="mw-hero-card mw-hero-card--top">
+            <span className="mw-status-dot" />
+            <div>
+              <strong>Prediction ready</strong>
+              <small>Symptoms analysed in seconds</small>
+            </div>
+          </div>
+          <div className="mw-hero-card mw-hero-card--bottom">
+            <strong>95%</strong>
+            <small>Model confidence surfaced clearly</small>
+          </div>
         </div>
       </div>
-
-      <div className="img-wrapper w-80 sm:w-96 lg:w-1/2 flex">
-        <img
-          src={hero_img}
-          alt="hero-image"
-          className="block w-full h-auto"
-        />
-      </div>
-    </div>
+    </section>
   );
 };
 

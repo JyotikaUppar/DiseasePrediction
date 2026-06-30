@@ -1,45 +1,44 @@
-import React from "react";
-import { useGlobalContext } from "./Context";
 import { useNavigate } from "react-router-dom";
+import { useGlobalContext } from "./Context";
 
 const LoginBtn = () => {
-  const {
-    submitLogout,
-    update_form_btn,
-    currentUser,
-  } = useGlobalContext();
-
+  const { submitLogout, update_form_btn, currentUser } = useGlobalContext();
   const navigate = useNavigate();
-
-  const handleLogout = () => {
-    navigate("/");
-  };
 
   if (currentUser) {
     return (
       <button
         onClick={() => {
           submitLogout();
-          handleLogout();
+          navigate("/");
         }}
-        className="px-1"
+        className="mw-btn mw-btn-danger mw-btn-sm"
       >
-        Log out
+        Log Out
       </button>
     );
   }
 
   return (
-    <>
+    <div className="flex items-center gap-2">
       <button
         id="form_btn"
         onClick={update_form_btn}
-        className="flex justify-center w-full md:w-fit md:justify-center"
+        className="mw-btn mw-btn-ghost mw-btn-sm"
       >
-        Register/Login
+        Log In
       </button>
-    </>
+      <button
+        onClick={() => {
+          update_form_btn();
+        }}
+        className="mw-btn mw-btn-primary mw-btn-sm"
+      >
+        Get Started
+      </button>
+    </div>
   );
 };
 
 export default LoginBtn;
+

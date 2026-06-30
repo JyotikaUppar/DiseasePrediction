@@ -1,163 +1,179 @@
-import { useGlobalContext } from "./Context";
-import { TextField, Button } from "@mui/material";
-import cancelIcon from "../img/cross icon.svg";
 import { useState } from "react";
+import { TextField } from "@mui/material";
 import SignIn from "./GoogleSign";
+import { useGlobalContext } from "./Context";
+
+const passwordRegex =
+  /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
 
 const RegisterForm = () => {
   const {
     submitRegistration,
-    email,
-    username,
-    password,
+    emailRef,
+    usernameRef,
+    passwordRef,
     closeModal,
+    update_form_btn,
   } = useGlobalContext();
 
-  const [user_email, setUserEmail] = useState();
-  const [user_username, setUserUsername] = useState();
-  const [user_password, setUserPassword] = useState();
-  const [emailExists, setEmailExists] = useState();
+  const [userEmail, setUserEmail] = useState("");
+  const [userUsername, setUserUsername] = useState("");
+  const [userPassword, setUserPassword] = useState("");
+  const [emailExists, setEmailExists] = useState("");
+  const [registrationError, setRegistrationError] = useState("");
 
-  // Regular expression for password check
-  const passwordRegex =
-    /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
-
-  const isPasswordValid = (password) => {
-    return passwordRegex.test(password);
-  };
+  const isPasswordValid = passwordRegex.test(userPassword);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setEmailExists("");
+    setRegistrationError("");
 
-    if (isPasswordValid(user_password)) {
-      try {
-        const fetchResponse = await fetch(
-          `http://127.0.0.1:8000/check_email?email=${user_email}`
-        );
-
-        const data = await fetchResponse.json();
-        console.log(data.email_exists);
-
-        if (data.email_exists) {
-          setEmailExists("Email already exists");
-        } else {
-          submitRegistration(event);
-        }
-      } catch (error) {
-        console.error("Error checking email:", error);
-      }
-    } else {
-      console.log("Invalid password");
+    if (!isPasswordValid) {
+      setRegistrationError(
+        "Use at least 8 characters with a letter, number, and special character."
+      );
+      return;
     }
+
+    try {
+      const fetchResponse = await fetch(
+        `http://127.0.0.1:8000/check_email?email=${encodeURIComponent(userEmail)}`
+      );
+      const data = await fetchResponse.json();
+
+      if (data.email_exists) {
+        setEmailExists("Email already exists.");
+        return;
+      }
+
+      await submitRegistration(event);
+    } catch (err) {
+      setRegistrationError(
+        err.response?.data?.detail || "Registration failed. Please try again."
+      );
+    }
+  };
+
+  const switchToLogin = (e) => {
+    e.preventDefault();
+    update_form_btn();
   };
 
   return (
     <div>
-      <div className="flex justify-end mb-2 mr-2">
-        <button onClick={closeModal}>
-          <img src={cancelIcon} alt="cross" />
+      <div className="mw-modal-header">
+        <div>
+          <span className="mw-eyebrow">New patient profile</span>
+          <h2>Create your account</h2>
+          <p>Save your health profile and access MediWare tools securely.</p>
+        </div>
+        <button
+          onClick={closeModal}
+          aria-label="Close registration modal"
+          className="mw-icon-button"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+          </svg>
         </button>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col items-center gap-2">
-          <h2 className="text-4xl modal-heading text-center w-full">
-            Sign Up Now!
-          </h2>
+      <form onSubmit={handleSubmit} className="mw-auth-form">
+        <TextField
+          id="registration-email"
+          label="Email address"
+          variant="outlined"
+          value={userEmail}
+          onChange={(event) => {
+            setUserEmail(event.target.value);
+            setEmailExists("");
+            emailRef.current = event.target.value;
+          }}
+          required
+          autoComplete="email"
+        />
 
-          <p className="text-center w-full">
-            Access personalized healthcare services
-          </p>
+        {emailExists && (
+          <div
+            className="mw-alert mw-alert-danger"
+            style={{ flexDirection: "column", alignItems: "flex-start", gap: "6px" }}
+          >
+            <span>{emailExists}</span>
+            <button type="button" onClick={switchToLogin} style={switchLinkStyle}>
+              Already have an account? Log in instead →
+            </button>
+          </div>
+        )}
+
+        <TextField
+          id="registration-username"
+          label="Username"
+          variant="outlined"
+          value={userUsername}
+          onChange={(event) => {
+            setUserUsername(event.target.value);
+            usernameRef.current = event.target.value;
+          }}
+          required
+          autoComplete="username"
+        />
+
+        <TextField
+          id="registration-password"
+          label="Password"
+          variant="outlined"
+          value={userPassword}
+          onChange={(event) => {
+            setUserPassword(event.target.value);
+            passwordRef.current = event.target.value;
+          }}
+          color={isPasswordValid || userPassword.length === 0 ? "primary" : "error"}
+          type="password"
+          required
+          autoComplete="new-password"
+        />
+
+        <p className="mw-caption">
+          Password must include at least 8 characters, 1 letter, 1 number, and 1 special character.
+        </p>
+
+        {registrationError && (
+          <div className="mw-alert mw-alert-danger">{registrationError}</div>
+        )}
+
+        <button type="submit" className="mw-btn mw-btn-primary w-full">
+          Create Account
+        </button>
+
+        <p style={{ textAlign: "center", fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>
+          Already have an account?{" "}
+          <button type="button" onClick={switchToLogin} style={switchLinkStyle}>
+            Log in
+          </button>
+        </p>
+
+        <div className="mw-auth-divider">
+          <span />
+          <p>or continue with</p>
+          <span />
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-3"
-        >
-          <TextField
-            id="FormBasicEmail"
-            label="Email"
-            variant="outlined"
-            value={user_email}
-            onChange={(event) => {
-              setUserEmail(event.target.value);
-              setEmailExists("");
-              email.current = event.target.value;
-            }}
-            color="success"
-            required
-          />
-
-          <p
-            className="text-gray-500 font-medium text-red-500"
-            style={{
-              fontSize: "12px",
-              width: "280px",
-              textAlign: "center",
-            }}
-          >
-            {emailExists} {emailExists}
-          </p>
-
-          <TextField
-            id="formBasicUsername"
-            label="Username"
-            variant="outlined"
-            value={user_username}
-            onChange={(event) => {
-              setUserUsername(event.target.value);
-              username.current = event.target.value;
-            }}
-            color="success"
-            required
-          />
-
-          <TextField
-            id="formBasicPassword"
-            label="Password"
-            variant="outlined"
-            value={user_password}
-            onChange={(event) => {
-              setUserPassword(event.target.value);
-              password.current = event.target.value;
-            }}
-            color={
-              isPasswordValid(user_password)
-                ? "success"
-                : "error"
-            }
-            type="password"
-            required
-          />
-
-          {!isPasswordValid(user_password) && (
-            <p
-              className="text-gray-500 font-medium"
-              style={{
-                fontSize: "12px",
-                width: "280px",
-                textAlign: "center",
-              }}
-            >
-              Password must be at least 8 characters long,
-              contain 1 letter, 1 digit, and 1 special
-              character.
-            </p>
-          )}
-
-          <Button
-            variant="outlined"
-            color="primary"
-            type="submit"
-          >
-            Submit
-          </Button>
-
-          <SignIn />
-        </form>
-      </div>
+        <SignIn />
+      </form>
     </div>
   );
+};
+
+const switchLinkStyle = {
+  background: "none",
+  border: "none",
+  color: "var(--color-primary)",
+  fontWeight: 600,
+  fontSize: "0.875rem",
+  cursor: "pointer",
+  padding: 0,
+  textDecoration: "underline",
 };
 
 export default RegisterForm;

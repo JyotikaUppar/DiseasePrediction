@@ -23,7 +23,7 @@ ChartJS.register(
 );
 
 export default function BP_chart({ chartData }) {
-  const { low, date, high } = chartData;
+  const { low = [], date = [], high = [] } = chartData || {};
 
   const options = {
     responsive: true,

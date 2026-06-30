@@ -1,102 +1,99 @@
-import React, { useEffect } from "react";
-import crossIcon from "../img/cross icon.svg";
-import { TextField, Button } from "@mui/material";
+import React, { useCallback, useEffect } from "react";
 import { useGlobalContext } from "./Context";
 
 const Record = ({ record, setRecord }) => {
-  const {
-    handleDashboardChange,
-    data,
-    handleDashboardSubmit,
-    setData,
-  } = useGlobalContext();
+  const { handleDashboardChange, data, handleDashboardSubmit } = useGlobalContext();
 
-  const closeRecord = () => {
-    setRecord(false);
-  };
+  const closeRecord = useCallback(() => setRecord(false), [setRecord]);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (event.target.classList.contains("modal")) {
-        closeRecord();
-      }
+    const handleClickOutside = (e) => {
+      if (e.target.classList.contains("mw-modal-backdrop")) closeRecord();
     };
+    if (record) document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [record, closeRecord]);
 
-    if (record) {
-      document.addEventListener("click", handleClickOutside);
-    }
+  if (!record) return null;
 
-    return () => {
-      document.removeEventListener(
-        "click",
-        handleClickOutside
-      );
-    };
-  }, [record]);
+  const medArray = Array.isArray(data.current_med)
+    ? data.current_med.join(", ")
+    : data.current_med || "";
 
-  if (!record) {
-    return null;
-  }
+  const histArray = Array.isArray(data.medical_history)
+    ? data.medical_history.join(", ")
+    : data.medical_history || "";
 
   return (
-    <div className="fixed top-0 left-0 w-screen h-screen flex justify-center items-center modal">
-      <div className="flex flex-col justify-center items-center bg-white p-6 rounded-lg w-full max-w-xl">
-        <div className="w-full flex justify-end">
+    <div className="mw-modal-backdrop">
+      <div className="mw-modal-card" style={{ maxWidth: "520px" }}>
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-xl font-bold" style={{ color: "var(--color-text-primary)" }}>
+              Medical Records
+            </h2>
+            <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
+              Update medications and health history
+            </p>
+          </div>
           <button
             onClick={closeRecord}
-            className="hover:scale-105"
+            className="w-8 h-8 rounded-full flex items-center justify-center"
+            style={{ background: "var(--color-surface)" }}
+            aria-label="Close"
           >
-            <img
-              src={crossIcon}
-              alt="cross-icon"
-              loading="lazy"
-            />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="var(--color-text-secondary)" strokeWidth="2.5"
+              strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
 
         <form
-          className="w-full"
-          onSubmit={(e) => {
-            e.preventDefault();
-            closeRecord();
-            handleDashboardSubmit(e);
-          }}
+          className="flex flex-col gap-5"
+          onSubmit={(e) => { e.preventDefault(); closeRecord(); handleDashboardSubmit(e); }}
         >
-          <h1 className="text-2xl p-1 font-semibold text-gray-700">
-            Update your Medical Info
-          </h1>
+          <div className="mw-input-group">
+            <label className="mw-label">Current Medications</label>
+            <textarea
+              name="current_med"
+              rows={3}
+              value={medArray}
+              onChange={handleDashboardChange}
+              className="mw-input resize-none"
+              placeholder="e.g. Metformin, Vitamin D, Aspirin (separate with commas)"
+            />
+            <p className="text-xs mt-1" style={{ color: "var(--color-text-tertiary)" }}>
+              Separate multiple medications with commas
+            </p>
+          </div>
 
-          <TextField
-            name="current_med"
-            label="Current Medications"
-            fullWidth
-            margin="normal"
-            multiline
-            rows={3}
-            helperText="Separate values by commas"
-            onChange={handleDashboardChange}
-            value={data.current_med}
-          />
+          <div className="mw-input-group">
+            <label className="mw-label">Medical History</label>
+            <textarea
+              name="medical_history"
+              rows={3}
+              value={histArray}
+              onChange={handleDashboardChange}
+              className="mw-input resize-none"
+              placeholder="e.g. Diabetes, Hypertension (separate with commas)"
+            />
+            <p className="text-xs mt-1" style={{ color: "var(--color-text-tertiary)" }}>
+              Separate multiple conditions with commas
+            </p>
+          </div>
 
-          <TextField
-            name="medical_history"
-            label="Medical History"
-            fullWidth
-            margin="normal"
-            multiline
-            rows={3}
-            helperText="Separate values by commas"
-            onChange={handleDashboardChange}
-            value={data.medical_history}
-          />
-
-          <Button
-            variant="outlined"
-            color="success"
-            type="submit"
-          >
-            Submit
-          </Button>
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={closeRecord} className="mw-btn mw-btn-secondary flex-1">
+              Cancel
+            </button>
+            <button type="submit" className="mw-btn mw-btn-primary flex-1">
+              Save Records
+            </button>
+          </div>
         </form>
       </div>
     </div>

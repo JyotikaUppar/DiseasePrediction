@@ -1,46 +1,65 @@
-import React from "react";
+import { Link } from "react-router-dom";
 
 const Prediction = ({ prediction }) => {
-  const handleProbability = (probability) => {
-    const percentage = (probability * 100).toFixed(2);
-    return `${percentage}%`;
+  if (!prediction || prediction.length === 0) return null;
+
+  const diseases = prediction[0].diseases || [];
+  const probabilities = prediction[0].diseases_prob || [];
+  const topProbability = probabilities[0] ?? 0;
+
+  const getTone = (probability) => {
+    if (probability >= 0.7) return "danger";
+    if (probability >= 0.4) return "warning";
+    return "success";
   };
 
-  const firstDiseaseProbability =
-    prediction.length > 0
-      ? prediction[0].diseases_prob[0]
-      : null;
-
-  const showNotice =
-    firstDiseaseProbability !== null &&
-    firstDiseaseProbability > 0.5;
+  const showConsult = topProbability > 0.5;
 
   return (
-    <>
-      <div className="bg-teal-50 h-full mt-1 flex flex-col justify-center">
-        {prediction.length > 0 &&
-          prediction[0].diseases.map((disease, index) => (
-            <div
-              key={index}
-              className="rounded-md m-1 py-1 px-2 bg-sky-100 text-gray-800 flex justify-between"
-            >
-              <div>{disease}</div>
+    <div className="mw-prediction-list">
+      {diseases.map((disease, index) => {
+        const probability = probabilities[index] ?? 0;
+        const percentage = Math.round(probability * 100);
+        const tone = getTone(probability);
 
-              <div>
-                {handleProbability(
-                  prediction[0].diseases_prob[index]
-                )}
-              </div>
+        return (
+          <article
+            key={`${disease}-${index}`}
+            className={`mw-prediction-row ${index === 0 ? "is-top" : ""}`}
+          >
+            <div className="mw-prediction-row__head">
+              <strong>{disease}</strong>
+              <span className={`mw-probability mw-probability--${tone}`}>
+                {percentage}%
+              </span>
             </div>
-          ))}
-      </div>
+            <div className="mw-progress-track" aria-label={`${disease} probability ${percentage}%`}>
+              <div
+                className={`mw-progress-fill mw-progress-fill--${tone}`}
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+            {index === 0 && <span className="mw-badge mw-badge-primary">Most likely match</span>}
+          </article>
+        );
+      })}
 
-      <div className="p-2 bg-violet-100 mt-1 rounded-md uppercase">
-        {showNotice
-          ? "Consult a doctor"
-          : "No immediate concerns"}
-      </div>
-    </>
+      {showConsult ? (
+        <div className="mw-care-callout">
+          <div>
+            <strong>Specialist review recommended</strong>
+            <p>Use this result as context and speak with a qualified doctor.</p>
+          </div>
+          <Link to="/doctors" className="mw-btn mw-btn-primary mw-btn-sm">
+            Find Doctor
+          </Link>
+        </div>
+      ) : (
+        <div className="mw-alert mw-alert-success">
+          No urgent probability signal detected. Keep monitoring symptoms.
+        </div>
+      )}
+    </div>
   );
 };
 

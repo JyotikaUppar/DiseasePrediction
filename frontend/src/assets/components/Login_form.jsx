@@ -1,96 +1,106 @@
-import { useGlobalContext } from "./Context";
 import { useState } from "react";
 import TextField from "@mui/material/TextField";
-import Button from "@mui/material/Button";
-import cancelIcon from "../img/cross icon.svg";
 import SignIn from "./GoogleSign";
+import { useGlobalContext } from "./Context";
 
 const LoginForm = () => {
   const [errorDisplay, setErrorDisplay] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [userPassword, setUserPassword] = useState("");
 
   const {
-    email,
-    password,
+    emailRef,
+    passwordRef,
     submitLogin,
     closeModal,
-    error,
+    setRegistrationToggle,
+    setLoginButtonClicked,
+    errorRef,
   } = useGlobalContext();
 
-  const [user_email, setUserEmail] = useState("");
-  const [user_password, setUserPassword] = useState("");
+  const handleFormSubmit = async (event) => {
+    event.preventDefault();
+    setErrorDisplay("");
+    try {
+      await submitLogin(event);
+    } catch (err) {
+      setErrorDisplay(
+        err.response?.data?.detail || errorRef.current || "Login failed. Please try again."
+      );
+    }
+  };
 
   return (
     <div>
-      <div className="flex justify-end mb-3 mr-2">
-        <button onClick={closeModal}>
-          <img src={cancelIcon} alt="cross" />
+      <div className="mw-modal-header">
+        <div>
+          <span className="mw-eyebrow">Welcome back</span>
+          <h2>Sign in to MediWare</h2>
+          <p>Continue to your predictor, dashboard, and doctor directory.</p>
+        </div>
+        <button onClick={closeModal} aria-label="Close sign in modal" className="mw-icon-button">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+          </svg>
         </button>
       </div>
 
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col items-center gap-2">
-          <h2 className="text-4xl modal-heading text-center w-full">
-            Hello Again!
-          </h2>
+      <form onSubmit={handleFormSubmit} className="mw-auth-form">
+        <TextField
+          id="login-email"
+          label="Email address"
+          variant="outlined"
+          fullWidth
+          value={userEmail}
+          onChange={(event) => {
+            setUserEmail(event.target.value);
+            emailRef.current = event.target.value;
+          }}
+          required
+          autoComplete="email"
+        />
 
-          <p className="text-center w-full">
-            Welcome back you've been missed!
-          </p>
+        <TextField
+          id="login-password"
+          label="Password"
+          type="password"
+          variant="outlined"
+          fullWidth
+          value={userPassword}
+          onChange={(event) => {
+            setUserPassword(event.target.value);
+            passwordRef.current = event.target.value;
+          }}
+          required
+          autoComplete="current-password"
+        />
+
+        {errorDisplay && <div className="mw-alert mw-alert-danger">{errorDisplay}</div>}
+
+        <button type="submit" className="mw-btn mw-btn-primary w-full">
+          Sign In
+        </button>
+
+        <div className="mw-auth-divider">
+          <span />
+          <p>or continue with</p>
+          <span />
         </div>
 
-        <form
-          onSubmit={(event) => {
-            setErrorDisplay(error.current);
-            submitLogin(event);
+        <SignIn />
+      </form>
+
+      <p className="mw-auth-switch">
+        Don't have an account?{" "}
+        <button
+          onClick={() => {
+            setRegistrationToggle(true);
+            setLoginButtonClicked(true);
           }}
-          className="flex flex-col justify-center gap-3"
         >
-          <TextField
-            id="FormBasicEmail"
-            label="Email"
-            variant="outlined"
-            value={user_email}
-            onChange={(event) => {
-              setUserEmail(event.target.value);
-              email.current = event.target.value;
-            }}
-            helperText="We'll never share your email"
-            color="success"
-            required
-          />
-
-          <TextField
-            id="formBasicPassword"
-            label="Password"
-            type="password"
-            variant="outlined"
-            value={user_password}
-            onChange={(event) => {
-              setUserPassword(event.target.value);
-              password.current = event.target.value;
-            }}
-            color="success"
-            required
-          />
-
-          <Button
-            variant="outlined"
-            color="primary"
-            type="submit"
-          >
-            Login
-          </Button>
-
-          <p
-            className="text-red-500"
-            style={{ fontSize: "13px" }}
-          >
-            {errorDisplay}
-          </p>
-
-          <SignIn />
-        </form>
-      </div>
+          Sign up free
+        </button>
+      </p>
     </div>
   );
 };

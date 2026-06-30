@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
-import DoctorProfile from "./DoctorProfile";
-import SkeletonLoader from "./SkeletonLoader";
 import { Autocomplete, TextField } from "@mui/material";
+import DoctorProfile from "./Doctorprofile";
+import SkeletonLoader from "./Skeletonloader";
 
 const docOptions = [
   "Family Medicine",
@@ -30,87 +30,107 @@ const docOptions = [
 const ContactDoctor = () => {
   const [doctors, setDoctors] = useState([]);
   const [speciality, setSpeciality] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState("");
 
-  const doctorType = useRef("All");
-
-  const fetchData = async () => {
+  const fetchDoctors = useCallback(async (type) => {
+    setLoading(true);
+    setStatus("");
     try {
-      const response = await axios.get(
-        `http://127.0.0.1:8000/doctor/${doctorType.current}`
-      );
-
-      console.log(response.data);
+      const response = await axios.get(`http://127.0.0.1:8000/doctor/${type}`);
       setDoctors(response.data);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setDoctors([]);
+      setStatus("Doctor directory is unavailable. Check the backend and try again.");
+    } finally {
+      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await axios.get(
-          `http://127.0.0.1:8000/doctor/${doctorType.current}`
-        );
-
-        console.log(response.data);
-        setDoctors(response.data);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-
-    fetchData();
   }, []);
 
-  const handleDocChange = () => {
-    if (speciality === "" || !docOptions.includes(speciality)) {
-      alert("Please select a valid option");
-    } else {
-      doctorType.current = speciality;
-      fetchData();
+  useEffect(() => {
+    const timer = window.setTimeout(() => fetchDoctors("All"), 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchDoctors]);
+
+  const handleSearch = () => {
+    if (!speciality || !docOptions.includes(speciality)) {
+      setStatus("Please select a valid specialty from the list.");
+      return;
     }
+    fetchDoctors(speciality);
+  };
+
+  const handleReset = () => {
+    setSpeciality(null);
+    fetchDoctors("All");
   };
 
   return (
-    <section className="w-screen flex flex-col items-center p-5">
-      <div className="flex w-80 md:w-3/5 justify-center gap-3">
-        <Autocomplete
-          options={docOptions}
-          value={speciality}
-          onChange={(e, newValue) => {
-            setSpeciality(newValue);
-          }}
-          className="searchbox w-5/6 bg-white"
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              variant="outlined"
-              color="primary"
-              label="Select a speciality..."
-            />
-          )}
-        />
-
-        <button
-          onClick={handleDocChange}
-          className="w-24 text-base font-semibold text-center hover:scale-105"
-        >
-          Search
-        </button>
+    <section className="mw-page">
+      <div className="mw-page-hero">
+        <div className="mw-container mw-page-hero__inner">
+          <span className="mw-eyebrow">Doctors</span>
+          <h1>Find the right specialist for your next step.</h1>
+          <p>
+            Browse verified doctors across key medical domains and connect when
+            your symptoms or dashboard trends need clinical review.
+          </p>
+        </div>
       </div>
 
-      <div className="border-t border-gray-200 mb-8 w-4/5"></div>
+      <div className="mw-container mw-directory">
+        <div className="mw-card mw-directory-search">
+          <div className="mw-form-copy">
+            <span className="mw-label">Doctor directory</span>
+            <h2>Filter by specialty</h2>
+          </div>
+          <Autocomplete
+            options={docOptions}
+            value={speciality}
+            onChange={(_, newValue) => {
+              setSpeciality(newValue);
+              setStatus("");
+            }}
+            className="mw-autocomplete"
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                variant="outlined"
+                label="Select a specialty"
+                size="small"
+                inputProps={{
+                  ...params.inputProps,
+                  "aria-label": "Select a doctor specialty",
+                }}
+              />
+            )}
+          />
+          <div className="mw-inline-actions">
+            <button onClick={handleSearch} className="mw-btn mw-btn-primary">
+              Search
+            </button>
+            <button onClick={handleReset} className="mw-btn mw-btn-secondary">
+              Reset
+            </button>
+          </div>
+        </div>
 
-      <div className="flex justify-center w-full mt-4">
-        {doctors.length ? (
-          <DoctorProfile doctors={doctors} />
-        ) : (
+        {status && <div className="mw-alert mw-alert-warning">{status}</div>}
+
+        {loading ? (
           <SkeletonLoader />
+        ) : doctors.length === 0 ? (
+          <div className="mw-empty-state mw-empty-state--page">
+            <strong>No doctors found</strong>
+            <span>Try another specialty or reset to view all available doctors.</span>
+            <button onClick={handleReset} className="mw-btn mw-btn-ghost">
+              View All Doctors
+            </button>
+          </div>
+        ) : (
+          <DoctorProfile doctors={doctors} />
         )}
       </div>
-
-      <article id="info-contact-doctor"></article>
     </section>
   );
 };

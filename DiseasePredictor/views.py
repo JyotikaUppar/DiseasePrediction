@@ -78,13 +78,13 @@ def predict(request, symtoms=''):
 
  probas = svm_model.predict_proba(X_)
  top5_indices = np.argsort(probas[0])[::-1][:5]
- top5_values = np.take_along_axis(probas , top5_indices, axis=1)
+ top5_values = probas[0][top5_indices]
 
 # get the corresponding class labels
  top5_labels = svm_model.classes_[top5_indices]
 
 # Print the top 5 class labels for the first sample in the t
- pd_list = top5_labels[0][::-1].tolist()
+ pd_list = top5_labels.tolist()
  predicted_disease = pd_list[0]
  Rheumatologist = ['Osteoarthristis', 'Arthritis']
  Cardiologist = ['Heart attack', 'Bronchial Asthma', 'Hypertension']
@@ -115,7 +115,7 @@ def predict(request, symtoms=''):
  else:
   consultdoctor = "other"
 
- pd_prob = top5_values[0][::-1].astype(float).tolist()
+ pd_prob = top5_values.astype(float).tolist()
  PredictedDisease.objects.all().delete()
  PredictedDisease.objects.create(diseases=pd_list, diseases_prob=pd_prob, consultation=consultdoctor)
  data = PredictedDisease.objects.all()

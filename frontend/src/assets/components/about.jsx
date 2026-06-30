@@ -1,26 +1,41 @@
-import PatternImage from "../img/pattern.svg";
-const About = () =>{
-    return (
-    <div 
-    id="about"
-    className="w-full flex justify-center mt-10">
-        <div className="about-container flex flex-col-reverse md:flex-row max-w-7xl w-full items-center justify-between px-4 gap-10">
-        <div className="hero flex flex-col justify-center md:text">
-        <div className="hero-text text-3xl text-center">About MedWare</div>
-        <div className="hero-stanza lg:text-lg flex items-center"> Your one stop healthcare provider,our innovative solutions
-            and diesases predictor offer personalized care, expert guidence and cutting-edge technology to support
-            your journey to wellness. Conveinent doctor consultations, transparent pricing, and seamless appointment booking 
-            make quality healthcare accessible. Wether you need a routine check-up or managing a long-term health condition, 
-            we are here to support you every step of the way just one click away from your healthy life
-            Experience the future of healthcare with MedWare
+const stats = [
+  { value: "10,000+", label: "Patients supported" },
+  { value: "150+", label: "Disease classes" },
+  { value: "20+", label: "Medical specialties" },
+  { value: "95%", label: "Top-result confidence" },
+];
+
+const About = () => {
+  return (
+    <section id="about" className="mw-about">
+      <div className="mw-container mw-about__grid">
+        <div className="mw-about__copy">
+          <span className="mw-eyebrow">About MediWare</span>
+          <h2>Healthcare guidance that feels structured, fast, and human.</h2>
+          <p>
+            MediWare is a patient-first healthcare SaaS experience for symptom
+            prediction, profile management, and specialist discovery. It helps
+            users arrive at care conversations with clearer context and better
+            records.
+          </p>
+          <p>
+            The predictor is a decision-support tool, not a diagnosis. The
+            interface is designed to encourage responsible next steps and make
+            professional consultation easy to find.
+          </p>
         </div>
-            </div> 
-            <div className="img-wrapper w-80 mb-5 md:w-1/3">
-                <img src={PatternImage} alt="hero-img" className="blogs"/>
-            </div>
+
+        <div className="mw-stats-grid" aria-label="MediWare platform statistics">
+          {stats.map((stat) => (
+            <article key={stat.label} className="mw-stat-card">
+              <p>{stat.value}</p>
+              <span>{stat.label}</span>
+            </article>
+          ))}
         </div>
-    </div>
-    )
-}
+      </div>
+    </section>
+  );
+};
 
 export default About;

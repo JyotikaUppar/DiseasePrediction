@@ -1,5 +1,3 @@
-import React from "react";
-
 const GlucoseLevel = ({ responseData }) => {
   if (
     !responseData ||
@@ -27,8 +25,6 @@ const GlucoseLevel = ({ responseData }) => {
 
     return "";
   };
-
-  let prevDate = null;
 
   return (
     <div className="px-1 bg-white">
@@ -62,8 +58,8 @@ const GlucoseLevel = ({ responseData }) => {
               return null;
             }
 
-            const isFirstDate = prevDate !== date;
-            prevDate = date;
+            const isFirstDate =
+              index === 0 || responseData.blood_glucose.date[index - 1] !== date;
 
             return (
               <tr key={index} className="border-b">

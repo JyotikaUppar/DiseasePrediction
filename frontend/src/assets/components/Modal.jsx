@@ -4,47 +4,34 @@ import LoginForm from "./Login_form";
 import ModalImg from "../img/modal.svg";
 
 const Modal = () => {
-  const {
-    registrationToggle,
-    loginButtonClicked,
-    responseCall,
-  } = useGlobalContext();
+  const { registrationToggle, loginButtonClicked, responseCall } = useGlobalContext();
 
-  if (loginButtonClicked) {
-    return (
-      <>
-        {responseCall && (
-          <div className="fixed responseCall top-0 flex flex-col items-center justify-center w-screen h-screen z-50">
-            <div>
-              <div className="rounded-full h-20 w-24 animate-bounce"></div>
-            </div>
+  if (!loginButtonClicked) return null;
 
-            <div className="w-28 h-2 bg-teal-700 rounded-lg"></div>
-          </div>
-        )}
-
-        <div className="fixed top-0 left-0 w-screen h-screen flex justify-center items-center modal">
-          <div className="flex justify-center items-center w-80 sm:w-auto bg-white rounded-lg shadow-lg p-6">
-            <figure className="hidden xl:block w-80 z-20">
-              <img
-                src={ModalImg}
-                alt="Modal"
-                className="w-full h-auto"
-              />
-            </figure>
-
-            {registrationToggle ? (
-              <RegisterForm />
-            ) : (
-              <LoginForm />
-            )}
+  return (
+    <>
+      {responseCall && (
+        <div className="mw-modal-backdrop" style={{ zIndex: 60 }} role="status">
+          <div className="mw-loading-card">
+            <div className="mw-spinner" />
+            <p>Please wait</p>
           </div>
         </div>
-      </>
-    );
-  }
+      )}
 
-  return null;
+      <div className="mw-modal-backdrop">
+        <div className="mw-modal-card mw-modal-card-lg mw-auth-modal">
+          <div className="mw-auth-illustration">
+            <img src={ModalImg} alt="Healthcare account illustration" />
+          </div>
+
+          <div className="mw-auth-panel">
+            {registrationToggle ? <RegisterForm /> : <LoginForm />}
+          </div>
+        </div>
+      </div>
+    </>
+  );
 };
 
 export default Modal;

@@ -12,16 +12,28 @@ from .serializers import UserRegisterSerializer, UserLoginSerializer, UserSerial
 from .validations import custom_validation, validate_email, validate_password 
 from .models import DoctorProfile, AppUser
 
+from django.core.exceptions import ValidationError
+
 class UserRegister(APIView):
     permission_classes = (permissions.AllowAny,)
     
     def post(self, request):
-        clean_data = custom_validation(request.data)
+        try:
+            clean_data = custom_validation(request.data)
+        except ValidationError as e:
+            msg = e.message if hasattr(e, 'message') else str(e.messages[0] if hasattr(e, 'messages') else e)
+            return Response({'detail': msg}, status=status.HTTP_400_BAD_REQUEST)
+            
         serializer = UserRegisterSerializer(data=clean_data)
-        if serializer.is_valid(raise_exception=True):
+        if serializer.is_valid():
             user = serializer.create(clean_data)
             if user:
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            # Extract first error string
+            first_error = next(iter(serializer.errors.values()))[0]
+            return Response({'detail': str(first_error)}, status=status.HTTP_400_BAD_REQUEST)
+            
         return Response(status=status.HTTP_400_BAD_REQUEST)
 
 class UserLogin(APIView):

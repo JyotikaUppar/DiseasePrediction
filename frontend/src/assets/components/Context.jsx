@@ -152,11 +152,12 @@ const AppProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState();
   const [responseCall, setResponseCall] = useState(false);
   const [registrationToggle, setRegistrationToggle] = useState(false);
+  const [formBtnText, setFormBtnText] = useState("Register/Login");
 
-  const email = useRef("");
-  const username = useRef("");
-  const password = useRef("");
-  const error = useRef("");
+  const emailRef = useRef("");
+  const usernameRef = useRef("");
+  const passwordRef = useRef("");
+  const errorRef = useRef("");
 
   const [age, setAge] = useState("");
   const [medicalhistory, setMedicalHistory] = useState([]);
@@ -182,29 +183,191 @@ const AppProvider = ({ children }) => {
     },
   });
 
+  const apiPatientToUi = (apiData) => {
+    if (!apiData) return {};
+    const ui = {
+      ...apiData,
+      first_name: apiData.First_Name || "",
+      last_name: apiData.Last_Name || "",
+      smoke_cons: apiData.smoke || "No",
+      alcohol_cons: apiData.alchohol || "No",
+    };
+    
+    // Ensure bp_log has required arrays
+    if (!ui.bp_log || typeof ui.bp_log !== 'object') ui.bp_log = {};
+    if (!Array.isArray(ui.bp_log.high)) ui.bp_log.high = [];
+    if (!Array.isArray(ui.bp_log.low)) ui.bp_log.low = [];
+    if (!Array.isArray(ui.bp_log.date)) ui.bp_log.date = [];
+
+    // Ensure blood_glucose has required arrays
+    if (!ui.blood_glucose || typeof ui.blood_glucose !== 'object') ui.blood_glucose = {};
+    if (!Array.isArray(ui.blood_glucose.before)) ui.blood_glucose.before = [];
+    if (!Array.isArray(ui.blood_glucose.after)) ui.blood_glucose.after = [];
+    if (!Array.isArray(ui.blood_glucose.date)) ui.blood_glucose.date = [];
+    
+    return ui;
+  };
+
+  const uiPatientToApi = (uiData) => {
+    if (!uiData) return {};
+    const apiData = { ...uiData };
+    
+    apiData.First_Name = uiData.first_name || "";
+    apiData.Last_Name = uiData.last_name || "";
+    apiData.smoke = uiData.smoke_cons || "No";
+    apiData.alchohol = uiData.alcohol_cons || "No";
+    
+    delete apiData.first_name;
+    delete apiData.last_name;
+    delete apiData.smoke_cons;
+    delete apiData.alcohol_cons;
+    
+    return apiData;
+  };
+
+  const fetchData = async () => {
+    setResponseCall(true);
+    try {
+      const res = await client.get("/patient");
+      const mapped = apiPatientToUi(res.data);
+      setData(mapped);
+      setFormData(mapped);
+    } catch (err) {
+      errorRef.current = err.response?.data?.detail || "Failed to fetch patient details";
+    } finally {
+      setResponseCall(false);
+    }
+  };
+
+  const handleInputChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleFormSubmit = async (event) => {
+    if (event) event.preventDefault();
+    setResponseCall(true);
+    try {
+      const medHistoryArr = typeof formData.medical_history === "string"
+        ? formData.medical_history.split(",").map(i => i.trim()).filter(Boolean)
+        : formData.medical_history;
+      
+      const currentMedArr = typeof formData.current_med === "string"
+        ? formData.current_med.split(",").map(i => i.trim()).filter(Boolean)
+        : formData.current_med;
+
+      const payload = uiPatientToApi({
+        ...formData,
+        medical_history: medHistoryArr,
+        current_med: currentMedArr,
+        new_patient: false,
+      });
+
+      const res = await client.put("/patient", payload);
+      const mapped = apiPatientToUi(res.data);
+      setData(mapped);
+      setFormData(mapped);
+    } catch (err) {
+      errorRef.current = err.response?.data?.detail || "Failed to submit profile details";
+    } finally {
+      setResponseCall(false);
+    }
+  };
+
+  const handleDashboardChange = (event) => {
+    const { name, value } = event.target;
+    setData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleDashboardSubmit = async (event) => {
+    if (event) event.preventDefault();
+    setResponseCall(true);
+    try {
+      const medHistoryArr = typeof data.medical_history === "string"
+        ? data.medical_history.split(",").map(i => i.trim()).filter(Boolean)
+        : data.medical_history;
+      
+      const currentMedArr = typeof data.current_med === "string"
+        ? data.current_med.split(",").map(i => i.trim()).filter(Boolean)
+        : data.current_med;
+
+      const payload = uiPatientToApi({
+        ...data,
+        medical_history: medHistoryArr,
+        current_med: currentMedArr,
+      });
+
+      const res = await client.put("/patient", payload);
+      const mapped = apiPatientToUi(res.data);
+      setData(mapped);
+      setFormData(mapped);
+    } catch (err) {
+      errorRef.current = err.response?.data?.detail || "Failed to update profile";
+    } finally {
+      setResponseCall(false);
+    }
+  };
+
+  const submitLogout = () => {
+    setResponseCall(true);
+    client
+      .post("/logout")
+      .then(() => {
+        setCurrentUser(false);
+        setData({});
+        setFormData({
+          bp_log: { date: [], high: [], low: [] },
+          blood_glucose: { date: [], before: [], after: [] },
+        });
+      })
+      .catch((err) => {
+        errorRef.current = err.response?.data?.detail || "Logout failed";
+      })
+      .finally(() => {
+        setResponseCall(false);
+      });
+  };
+
+  const updatePatientData = async (updatedData) => {
+    setResponseCall(true);
+    try {
+      const payload = uiPatientToApi(updatedData);
+      const res = await client.put("/patient", payload);
+      const mapped = apiPatientToUi(res.data);
+      setData(mapped);
+      setFormData(mapped);
+    } catch (err) {
+      errorRef.current = err.response?.data?.detail || "Failed to update details";
+      throw err;
+    } finally {
+      setResponseCall(false);
+    }
+  };
+
   useEffect(() => {
     client
       .get("/user")
-      .then(function (res) {
+      .then(function () {
         setCurrentUser(true);
       })
-      .catch(function (error) {
+      .catch(function () {
         setCurrentUser(false);
       });
   }, []);
 
   function update_form_btn() {
-    if (registrationToggle) {
-      document.getElementById("form_btn").innerHTML =
-        "Register";
-      setRegistrationToggle(false);
-      setLoginButtonClicked(true);
-    } else {
-      document.getElementById("form_btn").innerHTML =
-        "Log in";
-      setRegistrationToggle(true);
-      setLoginButtonClicked(true);
-    }
+    setRegistrationToggle((prev) => {
+      const nextToggle = !prev;
+      setFormBtnText(nextToggle ? "Log in" : "Register");
+      return nextToggle;
+    });
+    setLoginButtonClicked(true);
   }
 
   function closeModal() {
@@ -215,19 +378,21 @@ const AppProvider = ({ children }) => {
     event.preventDefault();
     setResponseCall(true);
     
-    client
+    return client
       .post("/login", {
-        email: email.current,
-        password: password.current,
+        email: emailRef.current,
+        password: passwordRef.current,
       })
-      .then((res) => {
+      .then(() => {
         setCurrentUser(true);
         setResponseCall(false);
         setLoginButtonClicked(false);
       })
       .catch((err) => {
-        error.current = err.response?.data?.detail || "Login failed";
+        const errMsg = err.response?.data?.detail || "Login failed";
+        errorRef.current = errMsg;
         setResponseCall(false);
+        throw err;
       });
   }
 
@@ -235,20 +400,22 @@ const AppProvider = ({ children }) => {
     event.preventDefault();
     setResponseCall(true);
     
-    client
+    return client
       .post("/register", {
-        email: email.current,
-        username: username.current,
-        password: password.current,
+        email: emailRef.current,
+        username: usernameRef.current,
+        password: passwordRef.current,
       })
-      .then((res) => {
+      .then(() => {
         setCurrentUser(true);
         setResponseCall(false);
         setLoginButtonClicked(false);
       })
       .catch((err) => {
-        error.current = err.response?.data?.detail || "Registration failed";
+        const errMsg = err.response?.data?.detail || "Registration failed";
+        errorRef.current = errMsg;
         setResponseCall(false);
+        throw err;
       });
   }
 
@@ -260,9 +427,9 @@ const AppProvider = ({ children }) => {
         setCurrentUser,
         registrationToggle,
         setRegistrationToggle,
-        email,
-        username,
-        password,
+        emailRef,
+        usernameRef,
+        passwordRef,
         age,
         setAge,
         medicalhistory,
@@ -279,9 +446,19 @@ const AppProvider = ({ children }) => {
         setData,
         formData,
         setFormData,
-        error,
+        errorRef,
         responseCall,
         setResponseCall,
+        fetchData,
+        handleInputChange,
+        handleFormSubmit,
+        handleDashboardChange,
+        handleDashboardSubmit,
+        submitLogout,
+        updatePatientData,
+        formBtnText,
+        setFormBtnText,
+        url,
       }}
     >
       {children}

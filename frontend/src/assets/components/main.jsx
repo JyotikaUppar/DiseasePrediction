@@ -10,7 +10,7 @@ const Main = () => {
 
   if (!currentUser) {
     return (
-      <main className="flex items-center flex-col min-h-screen pt-20">
+      <main className="flex items-center flex-col min-h-screen">
         <Hero />
         <Services />
         <About />
@@ -20,7 +20,7 @@ const Main = () => {
   }
 
   return (
-    <main className="flex items-center flex-col min-h-screen pt-20">
+    <main className="flex items-center flex-col min-h-screen">
       <DpWindow />
     </main>
   );

@@ -1,210 +1,282 @@
-import { useRef, useState, useEffect } from "react";
-import Button from "@mui/material/Button";
-import SymptomSearch from "./searchSymptoms";
-import { useGlobalContext } from "./Context";
-import cancelIcon from "../img/cross icon.svg";
+import { useState, useEffect } from "react";
+import { Autocomplete, TextField } from "@mui/material";
 import axios from "axios";
+import { useGlobalContext } from "./Context";
 import Prediction from "./Prediction";
 import dpImg from "../img/dp-image.svg";
 
-const DpWindow = () => {
-  let { options } = useGlobalContext();
+const emptyStatus = {
+  type: "idle",
+  message: "Add symptoms and run the predictor to see ranked possibilities.",
+};
 
-  let index = useRef(null);
-  let allSymptomsString = useRef(null);
+const DpWindow = () => {
+  const { options } = useGlobalContext();
 
   const [symptoms, setSymptoms] = useState([]);
   const [prediction, setPrediction] = useState(null);
-  const [copySymptoms, setCopySymptoms] = useState([]);
-
-  const [allSymptoms, setAllSymptoms] = useState(
-    Array(options.length + 1).fill("0")
-  );
-
+  const [requestPayload, setRequestPayload] = useState("");
+  const [allSymptoms, setAllSymptoms] = useState(Array(options.length + 1).fill("0"));
   const [selectedSymptom, setSelectedSymptom] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [status, setStatus] = useState(emptyStatus);
 
-  const isDuplicate = (symptom) => symptoms.includes(symptom);
-
-  const handleAddSymptom = (event) => {
-    if (selectedSymptom && !isDuplicate(selectedSymptom)) {
-      index.current = options.indexOf(selectedSymptom) + 1;
-      setSelectedSymptom(null);
-      addSymptom(selectedSymptom);
-    } else if (isDuplicate(selectedSymptom)) {
-      alert("This symptom has already been added!");
-    } else {
-      alert("Choose a valid symptom");
+  const handleAddSymptom = () => {
+    if (!selectedSymptom) {
+      setStatus({
+        type: "warning",
+        message: "Select a symptom from the list before adding it.",
+      });
+      return;
     }
+
+    if (symptoms.includes(selectedSymptom)) {
+      setStatus({
+        type: "warning",
+        message: `${selectedSymptom} has already been added.`,
+      });
+      return;
+    }
+
+    const symptomIndex = options.indexOf(selectedSymptom) + 1;
+    setSelectedSymptom(null);
+    setSymptoms((prev) => [...prev, selectedSymptom]);
+    setAllSymptoms((prev) => {
+      const next = [...prev];
+      next[symptomIndex] = "1";
+      return next;
+    });
+    setStatus({
+      type: "success",
+      message: `${selectedSymptom} added. Add more symptoms or run the predictor.`,
+    });
   };
 
-  const handleClick = () => {
-    if (symptoms.length !== 0) {
-      setCopySymptoms(allSymptoms);
+  const handlePredict = () => {
+    if (symptoms.length === 0) {
+      setStatus({
+        type: "warning",
+        message: "Add at least one symptom before running a prediction.",
+      });
+      return;
     }
+    setPrediction(null);
+    setIsLoading(true);
+    setStatus({ type: "loading", message: "Analysing your symptom pattern..." });
+    setRequestPayload(allSymptoms.join(""));
   };
 
   const clearSymptoms = () => {
     setSymptoms([]);
     setAllSymptoms(Array(options.length + 1).fill("0"));
-    setPrediction(false);
-  };
-
-  const addSymptom = (symptom) => {
-    if (!symptom) return;
-
-    if (!isDuplicate(symptom)) {
-      setSymptoms((prevSymptoms) => [...prevSymptoms, symptom]);
-    }
+    setPrediction(null);
+    setRequestPayload("");
+    setStatus(emptyStatus);
   };
 
   const removeSymptom = (symptom) => {
-    setSymptoms((prevSymptoms) =>
-      prevSymptoms.filter((s) => s !== symptom)
-    );
-
     const symptomIndex = options.indexOf(symptom) + 1;
+    const nextSymptoms = symptoms.filter((item) => item !== symptom);
 
-    setAllSymptoms((prevAllSymptoms) => {
-      const newAllSymptoms = [...prevAllSymptoms];
-      newAllSymptoms[symptomIndex] = "0";
-      return newAllSymptoms;
+    setSymptoms(nextSymptoms);
+    setAllSymptoms((prev) => {
+      const next = [...prev];
+      next[symptomIndex] = "0";
+      return next;
     });
 
-    if (symptoms.length === 1) {
-      setPrediction(false);
+    if (nextSymptoms.length === 0) {
+      setPrediction(null);
+      setRequestPayload("");
+      setStatus(emptyStatus);
     }
   };
 
   useEffect(() => {
-    const newSymptomsArray = [...allSymptoms];
-    newSymptomsArray[index.current] = "1";
-    setAllSymptoms(newSymptomsArray);
-  }, [index.current]);
+    if (!requestPayload) return;
 
-  useEffect(() => {
-    allSymptomsString.current = allSymptoms.join("");
-
+    let cancelled = false;
     axios
-      .get(
-        `http://127.0.0.1:8000/prediction/${allSymptomsString.current}`
-      )
+      .get(`http://127.0.0.1:8000/prediction/${requestPayload}`)
       .then((response) => {
-        if (symptoms.length !== 0) {
-          setPrediction(response.data);
-        }
+        if (cancelled) return;
+        setPrediction(response.data);
+        setStatus({
+          type: "success",
+          message: "Prediction complete. Review the ranked results below.",
+        });
       })
-      .catch((error) => {
-        console.log(error);
+      .catch(() => {
+        if (cancelled) return;
+        setPrediction(null);
+        setStatus({
+          type: "error",
+          message: "We could not reach the prediction service. Check the backend and try again.",
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
-  }, [copySymptoms]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestPayload]);
+
+  const alertClass =
+    status.type === "error"
+      ? "mw-alert-danger"
+      : status.type === "success"
+        ? "mw-alert-success"
+        : status.type === "warning"
+          ? "mw-alert-warning"
+          : "mw-alert-neutral";
 
   return (
-    <div className="dpWindow w-full flex items-center flex-col justify-center">
-      <div className="bttns-container flex w-2/3 xl:w-1/2 justify-center">
-        <SymptomSearch
-          handleAddSymptom={handleAddSymptom}
-          selectedSymptom={selectedSymptom}
-          setSelectedSymptom={setSelectedSymptom}
-        />
-      </div>
+    <div className="dpWindow mw-page w-full">
+      <section className="mw-page-hero">
+        <div className="mw-container mw-page-hero__inner">
+          <span className="mw-eyebrow">AI Disease Predictor</span>
+          <h1>Understand symptoms before the appointment.</h1>
+          <p>
+            Search and add symptoms, then run MediWare's model to review likely
+            conditions, confidence levels, and recommended next steps.
+          </p>
+        </div>
+      </section>
 
-      <div className="symptoms w-5/6 flex justify-center gap-10">
-        <div className="w-full md:w-4/5 lg:w-1/2 overflow-y-scroll">
-          <div className="w-full h-full flex flex-col justify-between">
-            <h2 className="w-full text-xl lg:text-2xl xl:text-3xl">
-              Your Symptoms
-            </h2>
+      <section className="mw-container mw-predictor-layout">
+        <div className="mw-predictor-main">
+          <form
+            className="mw-card mw-symptom-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleAddSymptom();
+            }}
+          >
+            <div className="mw-form-copy">
+              <span className="mw-label">Symptom input</span>
+              <h2>Add symptoms</h2>
+              <p>Use clinical symptom names from the dropdown for better results.</p>
+            </div>
+            <Autocomplete
+              options={options}
+              value={selectedSymptom}
+              onChange={(_, newValue) => {
+                setSelectedSymptom(newValue);
+                if (status.type !== "idle") setStatus(emptyStatus);
+              }}
+              className="mw-autocomplete"
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  variant="outlined"
+                  label="Search symptoms"
+                  size="small"
+                  inputProps={{
+                    ...params.inputProps,
+                    "aria-label": "Search symptoms",
+                  }}
+                />
+              )}
+            />
+            <button type="submit" className="mw-btn mw-btn-primary">
+              Add Symptom
+            </button>
+          </form>
 
-            <div className="flex flex-wrap bg-green-50 w-full mt-2">
+          <div className={`mw-alert ${alertClass}`} role="status">
+            {status.message}
+          </div>
+
+          <div className="mw-card mw-symptoms-panel">
+            <div className="mw-panel-heading">
+              <div>
+                <span className="mw-label">Selected symptoms</span>
+                <h2>Your symptom set</h2>
+              </div>
+              {symptoms.length > 0 && (
+                <button onClick={clearSymptoms} className="mw-btn mw-btn-danger mw-btn-sm">
+                  Clear All
+                </button>
+              )}
+            </div>
+
+            <div className="mw-tag-zone">
               {symptoms.length === 0 ? (
-                <div className="text-gray-500 italic flex justify-center">
-                  Add your first symptom
+                <div className="mw-empty-state">
+                  <strong>No symptoms selected</strong>
+                  <span>Start with the symptom that feels most prominent.</span>
                 </div>
               ) : (
                 symptoms.map((symptom) => (
-                  <div
-                    key={symptom}
-                    className="added-symptom p-2 m-1.5 flex rounded"
-                  >
-                    <div className="mb-1">{symptom}</div>
-
+                  <span key={symptom} className="mw-symptom-tag">
+                    {symptom}
                     <button
+                      type="button"
+                      aria-label={`Remove ${symptom}`}
                       onClick={() => removeSymptom(symptom)}
                     >
-                      <img
-                        src={cancelIcon}
-                        alt=""
-                        className="h-4"
-                      />
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                      </svg>
                     </button>
-                  </div>
+                  </span>
                 ))
               )}
             </div>
 
-            <div className="btn-container w-full flex gap-2 px-2">
-              <Button
-                variant="outlined"
-                color="primary"
-                onClick={handleClick}
-                className="w-1/2 md:w-1/3 h-11"
-              >
-                Predict
-              </Button>
+            <button
+              onClick={handlePredict}
+              disabled={symptoms.length === 0 || isLoading}
+              className="mw-btn mw-btn-primary mw-btn-lg w-full"
+            >
+              {isLoading ? (
+                <>
+                  <span className="mw-spinner mw-spinner-sm" />
+                  Analysing
+                </>
+              ) : (
+                "Predict Disease"
+              )}
+            </button>
+          </div>
+        </div>
 
-              <Button
-                variant="outlined"
-                color="error"
-                className="w-1/2 md:w-1/3 h-11"
-                onClick={clearSymptoms}
-              >
-                Clear Symptoms
-              </Button>
+        <aside className="mw-predictor-side">
+          <div className="mw-card mw-result-card">
+            <div className="mw-panel-heading">
+              <div>
+                <span className="mw-label">Prediction result</span>
+                <h2>Ranked conditions</h2>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <div className="w-full md:w-4/5 lg:w-1/3 p-2 flex flex-col">
-          <h2 className="text-xl lg:text-2xl xl:text-3xl">
-            Prediction
-          </h2>
-
-          {prediction ? (
-            <Prediction prediction={prediction} />
-          ) : (
-            <div className="w-full h-full bg-sky-50 mt-2 rounded">
-              No prediction
-            </div>
-          )}
-        </div>
-      </div>
-
-      <section className="w-full flex justify-center sm:px-8 md:px-10">
-        <div className="hero flex flex-col justify-center sm:w-5/6">
-          <div className="hero-text text-3xl lg:text-4xl mb-5">
-            About our Disease Predictor
+            {isLoading ? (
+              <div className="mw-result-skeleton" aria-label="Loading prediction results">
+                <span className="mw-skeleton" />
+                <span className="mw-skeleton" />
+                <span className="mw-skeleton" />
+              </div>
+            ) : prediction ? (
+              <Prediction prediction={prediction} />
+            ) : (
+              <div className="mw-empty-state mw-empty-state--tall">
+                <strong>Results will appear here</strong>
+                <span>Confidence bars and care recommendations will show after analysis.</span>
+              </div>
+            )}
           </div>
 
-          <div className="text-base xl:text-lg flex items-center">
-            Introducing our advanced disease predictor, a powerful
-            tool designed to simplify healthcare for you. Built upon
-            cutting-edge machine learning technology and trained on
-            extensive medical datasets, our predictor provides
-            accurate predictions and analysis of various diseases.
-            With a user-friendly interface and easy-to-understand
-            results, you can gain valuable insights into potential
-            health concerns and take proactive measures to safeguard
-            your well-being.
+          <div className="mw-card mw-recommendation-card">
+            <img src={dpImg} alt="Disease predictor decision-support illustration" />
+            <h3>Use results responsibly</h3>
+            <p>
+              MediWare supports care decisions, but it does not replace a
+              clinician. Seek urgent care for severe or rapidly worsening symptoms.
+            </p>
           </div>
-        </div>
-
-        <div className="img-wrapper w-1/2 flex justify-center">
-          <img
-            src={dpImg}
-            alt="hero-image"
-            className="block w-4/5"
-          />
-        </div>
+        </aside>
       </section>
     </div>
   );

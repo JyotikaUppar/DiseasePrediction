@@ -1,15 +1,18 @@
-import React from "react";
 import {
   TextField,
-  Button,
-  Container,
   Grid,
   InputLabel,
-  Divider,
   MenuItem,
   Select,
   FormControl,
 } from "@mui/material";
+
+const SectionHeading = ({ eyebrow, title }) => (
+  <div className="mw-section-heading">
+    <span className="mw-label">{eyebrow}</span>
+    <h3>{title}</h3>
+  </div>
+);
 
 const PatientForm = ({
   profileData,
@@ -17,282 +20,119 @@ const PatientForm = ({
   handleFormSubmit,
   patientData,
 }) => {
-  if (patientData.new_patient) {
-    return (
-      <div className="my-5 flex flex-col justify-center">
-        <div className="flex justify-center">
-          <h2 className="m-2 heading p-6 w-4/5 text-3xl text-gray-700">
-            Empowering Your Health Journey
-          </h2>
-        </div>
+  if (!patientData.new_patient) return null;
 
-        <Container>
-          <form onSubmit={handleFormSubmit}>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  required
-                  name="age"
-                  label="Age"
-                  variant="outlined"
-                  fullWidth
-                  type="number"
-                  value={profileData.age}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <FormControl variant="outlined" fullWidth>
-                  <InputLabel id="dropdown-label">Sex</InputLabel>
-
-                  <Select
-                    required
-                    name="sex"
-                    labelId="dropdown-label"
-                    value={profileData.sex}
-                    onChange={handleInputChange}
-                    label="Sex"
-                  >
-                    <MenuItem value="Male">Male</MenuItem>
-                    <MenuItem value="Female">Female</MenuItem>
-                    <MenuItem value="Others">Others</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  required
-                  type="text"
-                  name="first_name"
-                  label="First Name"
-                  variant="outlined"
-                  fullWidth
-                  value={profileData.first_name}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  required
-                  name="last_name"
-                  label="Last Name"
-                  variant="outlined"
-                  fullWidth
-                  type="text"
-                  value={profileData.last_name}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <InputLabel sx={{ fontSize: "1.05rem", pl: "8px" }}>
-                  Date of Birth
-                </InputLabel>
-
-                <Divider sx={{ my: 0.5 }} />
-              </Grid>
-
-              <Grid item xs={4}>
-                <TextField
-                  name="dob_day"
-                  type="text"
-                  label="Day"
-                  variant="outlined"
-                  fullWidth
-                  value={profileData.dob_day}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={4}>
-                <TextField
-                  name="dob_month"
-                  label="Month"
-                  variant="outlined"
-                  fullWidth
-                  value={profileData.dob_month}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={4}>
-                <TextField
-                  name="dob_year"
-                  label="Year"
-                  variant="outlined"
-                  fullWidth
-                  value={profileData.dob_year}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  name="height"
-                  label="Height"
-                  variant="outlined"
-                  fullWidth
-                  type="number"
-                  value={profileData.height}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  name="weight"
-                  label="Weight"
-                  variant="outlined"
-                  fullWidth
-                  type="number"
-                  value={profileData.weight}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <TextField
-                  name="current_med"
-                  label="Current Medications (separated by commas)"
-                  variant="outlined"
-                  type="text"
-                  fullWidth
-                  multiline
-                  rows={4}
-                  value={profileData.current_med}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <TextField
-                  name="medical_history"
-                  label="Medical History (separated by commas)"
-                  variant="outlined"
-                  fullWidth
-                  type="text"
-                  multiline
-                  rows={4}
-                  value={profileData.medical_history}
-                  onChange={handleInputChange}
-                />
-              </Grid>
-
-              <Grid item xs={6}>
-                <FormControl variant="outlined" fullWidth>
-                  <InputLabel id="dropdown-label">
-                    Exercise
-                  </InputLabel>
-
-                  <Select
-                    labelId="dropdown-label"
-                    value={profileData.exercise}
-                    onChange={handleInputChange}
-                    name="exercise"
-                    label="Exercise"
-                  >
-                    <MenuItem value="Yoga">Yoga</MenuItem>
-                    <MenuItem value="Mild">
-                      Mild-Exercises - Walks, Jogs
-                    </MenuItem>
-                    <MenuItem value="Heavy">
-                      Heavy-Exercises - Running, Lifting
-                    </MenuItem>
-                    <MenuItem value="No">
-                      No Exercise
-                    </MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={6}>
-                <FormControl variant="outlined" fullWidth>
-                  <InputLabel id="dropdown-label">
-                    Diet
-                  </InputLabel>
-
-                  <Select
-                    labelId="dropdown-label"
-                    value={profileData.diet}
-                    onChange={handleInputChange}
-                    name="diet"
-                    label="Diet"
-                  >
-                    <MenuItem value="Vegan">Vegan</MenuItem>
-                    <MenuItem value="Vegetarian">
-                      Vegetarian
-                    </MenuItem>
-                    <MenuItem value="Non-Vegetarian">
-                      Non-Vegetarian
-                    </MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={6}>
-                <FormControl fullWidth>
-                  <InputLabel id="demo-simple-select-label" required>
-                    Alcohol Consumption
-                  </InputLabel>
-
-                  <Select
-                    required
-                    name="alcohol_cons"
-                    labelId="demo-simple-select-label"
-                    id="demo-simple-select"
-                    value={profileData.alcohol_cons}
-                    label="Alcoholic Consumption"
-                    onChange={handleInputChange}
-                  >
-                    <MenuItem value={"No"}>No</MenuItem>
-                    <MenuItem value={"Mild"}>Mild</MenuItem>
-                    <MenuItem value={"high"}>High</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={6}>
-                <FormControl fullWidth>
-                  <InputLabel id="demo-simple-select-label" required>
-                    Smoking Consumption
-                  </InputLabel>
-
-                  <Select
-                    name="smoke_cons"
-                    labelId="demo-simple-select-label"
-                    id="demo-simple-select"
-                    value={profileData.smoke_cons}
-                    label="Smoking Consumption"
-                    onChange={handleInputChange}
-                  >
-                    <MenuItem value={"No"}>No</MenuItem>
-                    <MenuItem value={"Mild"}>Mild</MenuItem>
-                    <MenuItem value={"high"}>High</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-            </Grid>
-
-            <div className="buttonContainer mt-5 w-full">
-              <Button
-                type="submit"
-                variant="outlined"
-                color="primary"
-                className="w-1/6 h-12"
-              >
-                Submit
-              </Button>
-            </div>
-          </form>
-        </Container>
+  return (
+    <div className="mw-card mw-profile-form mw-animate-in">
+      <div className="mw-form-copy">
+        <span className="mw-eyebrow">First time here?</span>
+        <h2>Set up your health profile</h2>
+        <p>
+          Add the basics once so MediWare can keep your dashboard, records, and
+          recommendations organized.
+        </p>
       </div>
-    );
-  }
 
-  return null;
+      <form onSubmit={handleFormSubmit}>
+        <SectionHeading eyebrow="Step 1" title="Personal information" />
+        <Grid container spacing={2} className="mb-8">
+          <Grid item xs={12} sm={6}>
+            <TextField required name="first_name" label="First name" fullWidth value={profileData.first_name || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField required name="last_name" label="Last name" fullWidth value={profileData.last_name || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField required name="age" label="Age" type="number" fullWidth value={profileData.age || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth>
+              <InputLabel id="sex-label">Sex</InputLabel>
+              <Select required name="sex" labelId="sex-label" value={profileData.sex || ""} onChange={handleInputChange} label="Sex">
+                <MenuItem value="Male">Male</MenuItem>
+                <MenuItem value="Female">Female</MenuItem>
+                <MenuItem value="Others">Others</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TextField name="dob_day" label="Birth day" fullWidth value={profileData.dob_day || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TextField name="dob_month" label="Birth month" fullWidth value={profileData.dob_month || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TextField name="dob_year" label="Birth year" fullWidth value={profileData.dob_year || ""} onChange={handleInputChange} />
+          </Grid>
+        </Grid>
+
+        <SectionHeading eyebrow="Step 2" title="Health metrics" />
+        <Grid container spacing={2} className="mb-8">
+          <Grid item xs={12} sm={6}>
+            <TextField name="height" label="Height (cm)" type="number" fullWidth value={profileData.height || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField name="weight" label="Weight (kg)" type="number" fullWidth value={profileData.weight || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12}>
+            <TextField name="medical_history" label="Medical history" helperText="Separate entries with commas." fullWidth multiline rows={3} value={profileData.medical_history || ""} onChange={handleInputChange} />
+          </Grid>
+          <Grid item xs={12}>
+            <TextField name="current_med" label="Current medications" helperText="Separate entries with commas." fullWidth multiline rows={3} value={profileData.current_med || ""} onChange={handleInputChange} />
+          </Grid>
+        </Grid>
+
+        <SectionHeading eyebrow="Step 3" title="Lifestyle" />
+        <Grid container spacing={2} className="mb-8">
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth>
+              <InputLabel id="exercise-label">Exercise</InputLabel>
+              <Select labelId="exercise-label" value={profileData.exercise || ""} onChange={handleInputChange} name="exercise" label="Exercise">
+                <MenuItem value="Yoga">Yoga</MenuItem>
+                <MenuItem value="Mild">Mild - walks or jogs</MenuItem>
+                <MenuItem value="Heavy">Heavy - running or lifting</MenuItem>
+                <MenuItem value="No">No exercise</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth>
+              <InputLabel id="diet-label">Diet</InputLabel>
+              <Select labelId="diet-label" value={profileData.diet || ""} onChange={handleInputChange} name="diet" label="Diet">
+                <MenuItem value="Vegan">Vegan</MenuItem>
+                <MenuItem value="Vegetarian">Vegetarian</MenuItem>
+                <MenuItem value="Non-Vegetarian">Non-vegetarian</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth>
+              <InputLabel id="alcohol-label">Alcohol consumption</InputLabel>
+              <Select required name="alcohol_cons" labelId="alcohol-label" value={profileData.alcohol_cons || ""} label="Alcohol consumption" onChange={handleInputChange}>
+                <MenuItem value="No">No</MenuItem>
+                <MenuItem value="Mild">Mild</MenuItem>
+                <MenuItem value="high">High</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth>
+              <InputLabel id="smoke-label">Smoking</InputLabel>
+              <Select name="smoke_cons" labelId="smoke-label" value={profileData.smoke_cons || ""} label="Smoking" onChange={handleInputChange}>
+                <MenuItem value="No">No</MenuItem>
+                <MenuItem value="Mild">Mild</MenuItem>
+                <MenuItem value="high">High</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+        </Grid>
+
+        <button type="submit" className="mw-btn mw-btn-primary mw-btn-lg w-full">
+          Save Health Profile
+        </button>
+      </form>
+    </div>
+  );
 };
 
 export default PatientForm;
